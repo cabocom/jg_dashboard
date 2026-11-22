@@ -1,19 +1,19 @@
 # CONTEXTO DE PROYECTO: jg_dashboard
 
-**Versión del documento:** 3.44.1  
-**Fecha de consolidación:** 19 de noviembre de 2026  
+**Versión del documento:** 3.44.2  
+**Fecha de consolidación:** 22 de noviembre de 2026  
 **Componente:** Control Plane (Plano de Control, Gestión, Gobernanza, Servidor MCP y HITL)  
 **Stack Tecnológico:** Laravel 11, Filament PHP v3, Livewire 3, Tailwind CSS, PostgreSQL, Pest PHP  
-**Estado:** Erradicación de Fugas de Peticiones HTTP en Tests Unitarios y de Feature:
-- **Mock de Transporte en `InternalExecutionWebhookTest` y `HitlApprovalServiceTest`:**
+**Estado:** Erradicación de Fugas de Peticiones HTTP en Tests Unitarios y de Feature (`3dbf837`):
+- **Mock de Transporte en `InternalExecutionWebhookTest` y `HitlApprovalServiceTest` (`3dbf837`, `e378f85`):**
   * Inyectado `Http::fake()` en el `beforeEach` de `InternalExecutionWebhookTest.php` y `HitlApprovalServiceTest.php`.
   * Evitada la conexión real a `http://127.0.0.1:8000` durante la sincronización pasiva del plan (`RegisterHitlApprovalAction::hydratePlanFromAgent()`), previniendo bloqueos y cuelgues por sockets abiertos o timeouts en ejecuciones locales y de CI/CD.
-  * Suite Pest completa: 354 tests pasando al 100% (1.630 assertions) en 5.41s.
+  * Suite Pest completa: 354 tests pasando al 100% (1.630 assertions) en ~5.3s.
 
 ## Resumen de Hitos Anteriores
 
-- **Modularización JS de Consola y Segregación de Clases a <= 10 Métodos Públicos (ISSUE-34 / jg_dashboard#64) completado:**
-- **Modularización de `public/js/console.js` (2,747 LOC):** Monolito frontend descompuesto al 100% en 17 submódulos ES6 en `public/js/modules/` (`api.js`, `state.js`, `telemetry.js`, `hitl.js`, `hitl_plan.js`, `timeline.js`, `steps_timeline.js`, `executions.js`, `events_core.js`, `events_executions.js`, `events.js`, `agents.js`, `modals.js`, `trace_modal.js`, `tabs.js`, `shortcuts.js`, `ui.js`) y orquestador central `console.js` (66 LOC), todos estrictamente $\le 297$ LOC.
+- **Modularización JS de Consola y Segregación de Clases a <= 10 Métodos Públicos (ISSUE-34 / jg_dashboard#64 / `cbbea3c`) completado:**
+- **Modularización de `public/js/console.js` (2,747 LOC):** Monolito frontend descompuesto al 100% en 17 submódulos ES6 en `public/js/modules/` (`api.js`, `state.js`, `telemetry.js`, `hitl.js`, `hitl_plan.js`, `timeline.js`, `steps_timeline.js`, `executions.js`, `events_core.js`, `events_executions.js`, `events.js`, `agents.js`, `modals.js`, `trace_modal.js`, `tabs.js`, `shortcuts.js`, `ui.js`) y orquestador central `console.js` (66 LOC), todos estrictamente <= 297 LOC.
 - **Segregación SRP en Controladores Web y API:**
   * `AgentController.php`: Reducido a 65 LOC (3 métodos públicos), delegando el listado en `ListAgentsApiAction` (82 LOC) y capacidades en `FetchAgentCapabilitiesAction` (72 LOC).
   * `WebConsoleController.php`: Reducido a 10 métodos públicos, extrayendo la gestión de perfil a `ConsoleProfileController.php` (45 LOC).
@@ -24,20 +24,22 @@
   * `Agent.php`: Reducido a 5 métodos públicos, extrayendo scopes a `HasAgentScopes` (4 métodos) y estado/heartbeat a `HasAgentState` (6 métodos).
   * `AgentTask.php`: Reducido a 7 métodos públicos, extrayendo scopes de consulta a `HasTaskScopes` (4 métodos).
   * `BootstrapToken.php`: Reducido a 8 métodos públicos, extrayendo scopes a `HasTokenScopes` (3 métodos).
-- **Cero Clases God y Monolitos:** El 100% de clases y submódulos en `jg_dashboard` cumplen estrictamente las directrices SOLID ($\le 300$ LOC, métodos $\le 40$ LOC, $\le 10$ métodos públicos por clase).
+- **Cero Clases God y Monolitos:** El 100% de clases y submódulos en `jg_dashboard` cumplen estrictamente las directrices SOLID (<= 300 LOC, métodos <= 40 LOC, <= 10 métodos públicos por clase).
 - **Suite Pest:** 354 tests pasando al 100% (1.630 assertions).
-- **Resiliencia, Deduplicación HITL y Eliminación de N+1 HTTP (ISSUE-33 / jg_dashboard#63):**
+- **Resiliencia, Deduplicación HITL y Eliminación de N+1 HTTP (ISSUE-33 / jg_dashboard#63 / `1127150`):**
 - **Deduplicación DRY en Acciones HITL (`ResolveHitlRequestService`):** Se ha unificado la lógica duplicada (~150 LOC) entre `ApproveHitlRequestAction` y `RejectHitlRequestAction` en `App\Services\Hitl\ResolveHitlRequestService`, reduciendo ambas acciones a clases fachada delgadas (< 55 LOC cada una) que delegan el bloqueo pesimista `lockForUpdate()`, transición a `PROCESSING`, despacho HTTP con HMAC, reversión a `PENDING` ante fallos de red y reconciliación 404/409.
 - **Erradicación de N+1 HTTP en Formateo HITL (`HitlApprovalFormatter`):** Se eliminó la llamada I/O de red `$client->getExecutionStatus(...)` y actualización de BD dentro de `HitlApprovalFormatter::formatApprovalItem()`, trasladando la sincronización pasiva del plan a la fase de registro único en `RegisterHitlApprovalAction::hydratePlanFromAgent()`.
 - **Integración de `CircuitBreakerService` en `AgentHttpRequestDispatcher`:** Conexión del circuit breaker en el despachador de peticiones HTTP hacia agentes. Cuando el target se encuentra en estado `OPEN`, aborta de forma preventiva retornando HTTP 503 (`Circuit Breaker OPEN`) sin saturar sockets; ante respuestas exitosas registra éxito y ante fallos de conexión o 5xx computa fallos consecutivos.
 - **Defensa ante Bloques Catch Silenciosos:** Sustituidos bloques vacíos por registros de auditoría/diagnóstico con `Log::debug(...)` en `ListConsoleExecutionsAction` (parseo de fechas y sincronización de tareas) y `TopologyMap` (comprobación de salud).
 - **Suite Pest:** 354 tests pasando al 100% (1.630 assertions).
-- **Fail-Closed en Revocación JWT y Gobernanza HITL (ISSUE-32 / jg_dashboard#62):**
+- **Fail-Closed en Revocación JWT y Gobernanza HITL (ISSUE-32 / jg_dashboard#62 / `e7a76c2`):**
   * `JwtBlacklistService`: Modo Fail-Closed preventivo ante caída de base de datos.
   * `AgentTaskTable`: Delegación atómica en acciones de caso de uso.
   * Erradicación total de `env()` fuera de `config/agent.php`.
+- **Sanitización de Respuestas Cortas y TTS para Telefonía Asterisk (`372b8f2`, `279dc81`):**
+  * `MockConversationalPayloadFormatter`: Incorporación de `sanitizeShortAnswer()` (y alias retrocompatible `sanitizeForVoiceTts()`) para limpiar URLs, enlaces Markdown, menciones de fuentes y sintaxis de formato antes de sintetizar audio TTS (`tts_text` y `response`), inyectando los parámetros `short_answer` e `is_telephony` en `AgentInput`.
 - **Servidor MCP Nativo Streamable HTTP & Gobernanza de Sidecars (jg_dashboard#59, #60, #61):**
-  * `app/Models/ApiToken.php` y migración `dashboard_api_tokens`: Tokens de API externos con hash criptográfico SHA-256 (`jgmcp_...`), scopes granulares (`mcp:read`, `mcp:tools`, `*`), expiración configurable y auditoría `last_used_at`.
+  * `app/Models/ApiToken.php` y migración `dashboard_api_tokens`: Tokens de API externos con hash criptográfico SHA-256 (`jgmcp_...`), scopes granulares (`mcp:read`, `mcp:execute`, `*`), expiración configurable y auditoría `last_used_at`.
   * `app/Http/Middleware/AuthenticateApiToken.php`: Autenticación Bearer token para endpoints de integración externa sin sesión web.
   * `app/Http/Controllers/Api/Mcp/McpServerController.php`: Servidor MCP nativo JSON-RPC 2.0 sobre Streamable HTTP (`POST /api/v1/mcp`) con PHP-FPM/Nginx estándar (sin SSE persistente). Protección Anti-DNS Rebinding verificando cabeceras `Host` y `Origin`. Métodos estándar implementados: `initialize`, `ping`, `notifications/initialized`, `tools/list`, `tools/call`. Cabecera `Mcp-Session-Id` en respuestas.
   * `app/Actions/Mcp/ListMcpToolsAction.php`: Descubrimiento de herramientas con convención de nombres `{agent_slug}__{tool_name}`. Política estricta v1: solo se exponen herramientas con `risk_level == LOW` y `read_only == true`. Resolución de `inputSchema` JSON Schema Pydantic.
@@ -215,17 +217,20 @@ El registro de nuevos agentes sigue un protocolo de cuatro pasos a prueba de acc
 - `POST /api/v1/internal/executions/{execution_id}/status-update`: Webhook interno autenticado con HMAC (`agent.hmac`) para que los agentes notifiquen en tiempo real transiciones de estado, pasos cognitivos, pausas HITL y finalizaciones en tareas asíncronas.
 - `POST /api/v1/internal/executions/{execution_id}/complete`: Webhook de finalización asíncrona de ejecuciones.
 - `GET /api/v1/approvals/pending`: Listado paginado de solicitudes HITL pendientes para operadores y administradores, con resumen de acciones, nivel de riesgo, herramientas involucradas y métricas de tiempo transcurrido.
-- `POST /api/v1/approvals/{approval_id}/approve`: Endpoint de resolución HITL para operadores y administradores con bloqueo pesimista `lockForUpdate` en `HitlApprovalService`, transición inmediata a `PROCESSING`, delegación `/executions/{thread_id}/approve` hacia `jg_agente` mediante `AgentHttpClient`, reconciliación a `PENDING` si la llamada de red falla, o transición definitiva a `APPROVED` con auditoría inmutable tras éxito.
+- `POST /api/v1/approvals/{approval_id}/approve`: Endpoint de resolución HITL para operadores y administradores con bloqueo pesimista `lockForUpdate` en `HitlApprovalService` (`ResolveHitlRequestService`), transición inmediata a `PROCESSING`, delegación `/executions/{thread_id}/approve` hacia `jg_agente` mediante `AgentHttpClient`, reconciliación a `PENDING` si la llamada de red falla, o transición definitiva a `APPROVED` con auditoría inmutable tras éxito.
 - `POST /api/v1/approvals/{approval_id}/reject`: Endpoint de cancelación HITL para operadores y administradores con justificación obligatoria, bloqueo pesimista `lockForUpdate`, transición a `PROCESSING`, delegación `/executions/{thread_id}/reject` hacia `jg_agente`, reconciliación a `PENDING` ante fallos de red, o transición a `REJECTED` con auditoría inmutable tras confirmación.
+- `POST /api/v1/mcp`: Servidor MCP nativo JSON-RPC 2.0 sobre Streamable HTTP protegido por `AuthenticateApiToken` (`auth.api_token`, tokens `jgmcp_...` con scopes `mcp:read` y `mcp:execute`), con protección Anti-DNS Rebinding y métodos `initialize`, `notifications/initialized`, `ping`, `tools/list` y `tools/call`.
+- `GET /api/v1/admin/agents`, `POST /api/v1/admin/agents`, `POST /api/v1/admin/agents/{agent_id}/regenerate-token`, `POST /api/v1/admin/agents/{agent_id}/revoke-tokens`: Endpoints administrativos (`role:admin`) de aprovisionamiento y rotación/revocación de tokens de agentes (`AdminAgentController`).
 
 ### 5.2 Endpoints Invocados por `jg_dashboard` hacia `jg_agente` (Proxy Interno `AgentHttpClient`)
-El cliente `App\Services\Agents\AgentHttpClient` canaliza la comunicación firmada mediante HMAC-SHA256 con las instancias internas de `jg_agente`:
+El cliente `App\Services\Agents\AgentHttpClient` (apoyado en `AgentHmacSigner`, `AgentHttpRequestDispatcher` con `CircuitBreakerService` y `AgentHttpResponseHandler`) canaliza la comunicación firmada mediante HMAC-SHA256 con las instancias internas de `jg_agente`:
 - `GET /health` (o `GET /`): Verificación de disponibilidad y latencia de subsistemas.
 - `GET /capabilities`: Inspección de herramientas y plugins activos del agente.
 - `POST /executions/trigger`: Envía un payload formal `AgentInput` para disparar una ejecución cognitiva.
 - `GET /executions/{thread_id}`: Consulta estado detallado y traza de pasos de una ejecución.
 - `POST /executions/{thread_id}/approve`: Reanuda una ejecución detenida en el checkpoint HITL.
 - `POST /executions/{thread_id}/reject`: Cancela una ejecución detenida en HITL.
+- `POST /tools/{tool_name}/execute`: Ejecución directa y determinista de herramientas `LOW` + `read_only` expuestas por el servidor MCP (`CallMcpToolAction`).
 - `GET /metrics`: Inspección de métricas de telemetría y rendimiento.
 
 > [!NOTE]
@@ -235,22 +240,29 @@ El cliente `App\Services\Agents\AgentHttpClient` canaliza la comunicación firma
 
 ---
 
-## 6. Persistencia de Datos del Dashboard
+## 6. Persistencia de Datos y Panel Administrativo Filament
 
 El Dashboard cuenta con su **propia base de datos PostgreSQL**, completamente desacoplada de los agentes:
-- `dashboard_users`: Usuarios administradores, operadores y credenciales con hash Argon2/Bcrypt.
-- `dashboard_roles` y `dashboard_permissions`: Definición de perfiles RBAC (`ADMIN`, `OPERATOR`, `VIEWER`).
-- `dashboard_agents`: Registro de agentes, nombres, estado (`PENDING`, `ACTIVE`, `OFFLINE`), hash de verificación (`permanent_secret_hash`), credencial permanente cifrada en reposo (`permanent_secret_encrypted`) y metadatos.
-- `dashboard_bootstrap_tokens`: Registro de tokens de aprovisionamiento con timestamp de creación, expiración (24h) y estado de uso.
-- `dashboard_approval_requests`: Registro histórico de planes pendientes de aprobación humana, usuario aprobador/rechazador, timestamp y justificación.
-- `dashboard_audit_events`: Registro de auditoría de todas las acciones administrativas realizadas en el Dashboard.
+- `users`: Usuarios administradores, operadores y observadores (`ADMIN`, `OPERATOR`, `VIEWER`) con credenciales Argon2/Bcrypt (`App\Models\User`).
+- `dashboard_agents`: Registro de agentes, nombres, estado (`PENDING`, `ACTIVE`, `OFFLINE`), hash de verificación (`permanent_secret_hash`), credencial permanente cifrada en reposo (`permanent_secret_encrypted`) y metadatos (`App\Models\Agent` con concerns `HasAgentScopes`, `HasAgentSecrets`, `HasAgentState`).
+- `dashboard_bootstrap_tokens`: Registro de tokens de aprovisionamiento con timestamp de creación, expiración (24h) y estado de uso (`App\Models\BootstrapToken` con `HasTokenScopes`).
+- `dashboard_approval_requests`: Registro histórico de planes pendientes de aprobación humana, timestamp `processing_started_at`, usuario aprobador/rechazador y justificación (`App\Models\ApprovalRequest` con `HasApprovalScopes`, `HasApprovalState`).
+- `dashboard_audit_events`: Registro inmutable de auditoría de todas las acciones administrativas, HITL y MCP realizadas en el Dashboard (`App\Models\AuditEvent`).
+- `dashboard_api_tokens`: Tokens de API externos (`jgmcp_...`) con hash SHA-256, scopes (`mcp:read`, `mcp:execute`, `*`), expiración y `last_used_at` (`App\Models\ApiToken`).
+- `dashboard_jwt_revocations`: Lista negra persistente L2 de tokens JWT revocados por `jti` (`App\Models\JwtRevocation`).
+- `agent_tasks`, `circuit_breaker_states`, `notified_incidents`, `infra_topology`: Tablas operativas de seguimiento de ejecuciones (`App\Models\AgentTask` con `HasTaskScopes`), estado de disyuntores (`App\Models\CircuitBreakerState`), incidentes (`App\Models\NotifiedIncident`) y topología (`App\Models\InfraTopology`).
+
+### 6.1 Recursos, Páginas y Widgets de Filament v3 (`app/Filament`)
+- **Resources:** `AgentResource`, `AgentTaskResource` (modularizado en `AgentTaskTable` y `AgentTaskInfolist`), `CircuitBreakerResource`, `NotifiedIncidentResource`, `UserResource`.
+- **Pages:** `TopologyMap` (mapa interactivo de topología de infraestructura, agentes activos y sidecars MCP).
+- **Widgets:** `ActiveTasksOverview`, `AgentHealthWidget`, `CircuitBreakersStatus`.
 
 ---
 
 ## 7. Módulo de Adaptadores Normalizadores (I/O Gateway)
 
 Para atender a la directriz arquitectónica que prohíbe interfaces externas en el agente, `jg_dashboard` proporciona la capa modular de adaptadores `App\Adapters`:
-1. **Normalizador Canónico (`App\Adapters\Normalizers\InputNormalizer`):**
+1. **Normalizador Canónico (`App\Adapters\Normalizers\InputNormalizer` y `StimulusPromptExtractor`):**
    - Implementa `InputNormalizerInterface`.
    - Ingiere cargas heterogéneas (REST genérico, Webhooks de CI/CD como GitLab/GitHub, Chatbots como Slack/Telegram).
    - Genera o preserva de forma consistente `execution_id` (UUIDv4), `thread_id` (preservando identificadores de sesión o canal como `chat_id` o `pipeline_id`) y `correlation_id` (propagando `X-Correlation-ID`).
@@ -266,14 +278,13 @@ Para atender a la directriz arquitectónica que prohíbe interfaces externas en 
    - Resuelve el agente dinámicamente (`agent_id` en ruta, en payload o primer agente activo en la base de datos).
    - Registra auditoría inmutable (`adapter.webhook.received`, `adapter.webhook.completed`) y persiste `AgentTask`.
    - Soporta ejecuciones síncronas (200 OK) y asíncronas con encolado (202 Accepted).
-4. **Adaptador Simulado Conversacional / Asterisk (`App\Adapters\Conversational\MockAsteriskChatAdapter`):**
-   - Simula llamadas de telefonía Asterisk PBX (`simulation_type: asterisk_voice`) transformando transcripts a `AgentInput` y generando respuestas con acciones TTS (`PLAY_TTS`, sin PBX real).
+4. **Adaptador Simulado Conversacional / Asterisk (`App\Adapters\Conversational\MockAsteriskChatAdapter` y `MockConversationalPayloadFormatter`):**
+   - Simula llamadas de telefonía Asterisk PBX (`simulation_type: asterisk_voice`) transformando transcripts a `AgentInput` (con flags `short_answer: true` e `is_telephony: true`) y generando respuestas con acciones TTS (`PLAY_TTS`, sin PBX real) sanitizadas mediante `sanitizeShortAnswer()`.
    - Simula sesiones de chat (`simulation_type: chat`) para asistentes y mensajería instantánea.
 5. **Rutas Públicas Expuestas:**
-   - `POST /api/v1/adapters/webhook`: Recepción genérica de eventos y estímulos externos.
-   - `POST /api/v1/adapters/webhook/{agent_id}`: Recepción de eventos con destino explícito a un agente concreto.
-   - `POST /api/v1/adapters/mock-asterisk`: Simulación de llamada Asterisk PBX / Voz.
-   - `POST /api/v1/adapters/mock-conversational`: Simulación conversacional de chat o voz.
+   - `POST /api/v1/adapters/webhook` y `POST /api/v1/adapters/webhook/{agent_id}`: Recepción genérica o dirigida de eventos y estímulos externos (`WebhookAdapterController`).
+   - `POST /api/v1/adapters/mock-asterisk` y `POST /api/v1/adapters/mock-asterisk/{agent_id}`: Simulación de llamada Asterisk PBX / Voz (`MockConversationalAdapterController`).
+   - `POST /api/v1/adapters/mock-conversational` y `POST /api/v1/adapters/mock-conversational/{agent_id}`: Simulación conversacional de chat o voz (`MockConversationalAdapterController`).
 
 ---
 
