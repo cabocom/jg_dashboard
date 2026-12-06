@@ -1,10 +1,14 @@
 # CONTEXTO DE PROYECTO: jg_dashboard
 
-**Versión del documento:** 3.44.2  
-**Fecha de consolidación:** 22 de noviembre de 2026  
+**Versión del documento:** 3.44.3  
+**Fecha de consolidación:** 6 de diciembre de 2026  
 **Componente:** Control Plane (Plano de Control, Gestión, Gobernanza, Servidor MCP y HITL)  
 **Stack Tecnológico:** Laravel 11, Filament PHP v3, Livewire 3, Tailwind CSS, PostgreSQL, Pest PHP  
-**Estado:** Erradicación de Fugas de Peticiones HTTP en Tests Unitarios y de Feature (`3dbf837`):
+**Estado:** Tipografía Autoalojada `DejaVu Sans` / `DejaVu Sans Mono` en Consola Web y Filament + Erradicación de Fugas HTTP en Tests (`3dbf837`):
+- **Tipografía Autoalojada (`DejaVu Sans` + `DejaVu Sans Mono`):**
+  * Generados e instalados los archivos `.woff2` en `public/fonts/` junto con `@font-face` en `public/css/dejavu-fonts.css`.
+  * Consola web (`/console`, `public/css/console.css`): reemplazada la importación de Google Fonts (`Inter` / `JetBrains Mono`) por `/css/dejavu-fonts.css`, configurando `--font-sans`/`--font-heading` con `'DejaVu Sans'` y `--font-mono` (para `code`/`pre`) con `'DejaVu Sans Mono'`.
+  * Panel Filament v3 (`/admin`, `AdminPanelProvider`): configurado `->font('DejaVu Sans', url: '/css/dejavu-fonts.css', provider: LocalFontProvider::class)` y actualizado `json-tree-viewer.blade.php` a `'DejaVu Sans Mono'`.
 - **Mock de Transporte en `InternalExecutionWebhookTest` y `HitlApprovalServiceTest` (`3dbf837`, `e378f85`):**
   * Inyectado `Http::fake()` en el `beforeEach` de `InternalExecutionWebhookTest.php` y `HitlApprovalServiceTest.php`.
   * Evitada la conexión real a `http://127.0.0.1:8000` durante la sincronización pasiva del plan (`RegisterHitlApprovalAction::hydratePlanFromAgent()`), previniendo bloqueos y cuelgues por sockets abiertos o timeouts en ejecuciones locales y de CI/CD.

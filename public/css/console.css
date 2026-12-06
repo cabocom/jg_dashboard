@@ -3,7 +3,7 @@
    Aesthetic: Deep Space Cybersecurity / Glassmorphic High-Tech Console
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+@import url('/css/dejavu-fonts.css');
 
 :root,
 [data-theme="dark"] {
@@ -33,10 +33,10 @@
   --accent-rose-glow: rgba(244, 63, 94, 0.4);
   --accent-indigo: #6366f1;
   
-  /* Typography - Idéntica a jg_hub (JetBrains Mono en toda la plataforma) */
-  --font-sans: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-heading: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  /* Typography - DejaVu Sans para UI y DejaVu Sans Mono para código */
+  --font-sans: 'DejaVu Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-heading: 'DejaVu Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   
   /* Transitions & Radii */
   --radius-sm: 6px;
@@ -176,7 +176,11 @@
 }
 
 html, body, button, input, select, textarea, h1, h2, h3, h4, h5, h6, .badge, .kpi-card, .btn, table, th, td, p, span, a {
-  font-family: var(--font-mono) !important;
+  font-family: var(--font-sans);
+}
+
+code, kbd, samp, pre, pre *, code * {
+  font-family: var(--font-mono);
 }
 
 html, body {

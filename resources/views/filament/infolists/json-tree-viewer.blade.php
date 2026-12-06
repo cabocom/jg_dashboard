@@ -68,7 +68,7 @@
 
         <!-- 2. Vista en Modo Crudo (Raw formatted con fondo oscuro de alto contraste) -->
         <div x-show="viewMode === 'raw'" style="background-color: #0b0f19 !important; color: #34d399 !important; border: 1px solid #1e293b; min-height: 260px;" class="p-4 rounded-xl font-mono text-xs overflow-x-auto whitespace-pre shadow-2xl">
-            <code x-text="formattedJson" style="color: #34d399 !important; font-family: ui-monospace, monospace;"></code>
+            <code x-text="formattedJson" style="color: #34d399 !important; font-family: 'DejaVu Sans Mono', ui-monospace, monospace;"></code>
         </div>
     @endif
 </div>
@@ -204,7 +204,7 @@
                     // Cabecera del nodo con botón toggle
                     html += `<span style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 0;">`;
                     html += `<button type="button" id="node-btn-${path}" onclick="Alpine.$data(this).toggleNode('${path}')" style="width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; color: #94a3b8; background: transparent; border: none; font-size: 10px; cursor: pointer; user-select: none;">${isCollapsed ? '&#9654;' : '&#9660;'}</button>`;
-                    html += `<span style="color: #e2e8f0; font-family: ui-monospace, monospace;">${openBracket}</span>`;
+                    html += `<span style="color: #e2e8f0; font-family: 'DejaVu Sans Mono', ui-monospace, monospace;">${openBracket}</span>`;
                     html += `<span id="node-preview-${path}" style="display: ${isCollapsed ? 'inline-block' : 'none'}; padding: 1px 6px; border-radius: 4px; font-size: 10px; background-color: #1e293b; color: #cbd5e1; border: 1px solid #334155; margin-left: 4px;">... ${typeLabel}</span>`;
                     html += `</span>`;
 
@@ -234,7 +234,7 @@
                     }
 
                     html += `</div>`;
-                    html += `<span style="color: #e2e8f0; font-family: ui-monospace, monospace;">${closeBracket}</span>`;
+                    html += `<span style="color: #e2e8f0; font-family: 'DejaVu Sans Mono', ui-monospace, monospace;">${closeBracket}</span>`;
                     html += `</div>`;
 
                     return html;

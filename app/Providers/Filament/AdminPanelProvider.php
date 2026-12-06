@@ -11,6 +11,7 @@
 
 namespace App\Providers\Filament;
 
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -53,6 +54,7 @@ class AdminPanelProvider extends PanelProvider
                     ->sort(0),
             ])
             ->darkMode(true)
+            ->font('DejaVu Sans', url: '/css/dejavu-fonts.css', provider: LocalFontProvider::class)
             ->colors([
                 'primary' => Color::Emerald,
                 'gray' => Color::Zinc,
