@@ -1,6 +1,12 @@
+x-standard-dns: &standard-dns
+  dns:
+    - 8.8.8.8
+    - 1.1.1.1
+
 services:
   # Base de datos PostgreSQL exclusiva para el Control Plane (jg_dashboard)
   jg_dashboard_postgres:
+    <<: *standard-dns
     image: postgres:16-alpine
     container_name: jg_dashboard_postgres
     restart: unless-stopped
@@ -23,6 +29,7 @@ services:
 
   # Panel Web de Control y Gobernanza HITL (Laravel 11 + Filament v3)
   jg_dashboard:
+    <<: *standard-dns
     build:
       context: .
       dockerfile: Dockerfile
